@@ -1,4 +1,3 @@
-#!/home/nalawar/anaconda3/envs/py38/bin/python3.8
 # ************************************************************************
 #
 #                        Kokkos v. 5.3.0
@@ -83,7 +82,7 @@ sys.modules[__name__].__setattr__(
         "system_name": "Linux",
         "system_version": "5.4.0-51-generic",
         "build_type": "Release",
-        "compiler": "/home/nalawar/Kokkos/kokkos/bin/nvcc_wrapper",
+        "compiler": os.path.join(sys.prefix, "bin", "nvcc_wrapper"),
         "compiler_id": "GNU",
         "compiler_version": "7.5.0",
     },
