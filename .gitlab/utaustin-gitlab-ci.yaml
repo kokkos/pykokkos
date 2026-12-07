@@ -98,7 +98,7 @@ NVIDIA-GH200-PYKOKKOS:
 
 NVIDIA-GRACE-PYKOKKOS:
   extends: .common-pykokkos-setup
-  tags: [grace, hpsf-neoverse_v2, hpsf-aarch64]
+  tags: [grace]
   image: ubuntu:24.04
   variables:
     BACKEND_FLAGS: >-
