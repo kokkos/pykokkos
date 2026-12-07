@@ -77,7 +77,7 @@ AMD-MI300A-PYKOKKOS:
       -DCMAKE_PREFIX_PATH=/opt/rocm-7.14.0
       -DKokkos_ARCH_ZEN4=ON -DKokkos_ARCH_AMD_GFX942_APU=ON -DKokkos_ENABLE_HIP=ON
       -DCMAKE_CXX_COMPILER=hipcc
-    ARCH: mi300x
+    ARCH: mi300a
   script:
     - export KOKKOS_DEVICE_ID=3
     - export LD_LIBRARY_PATH=/opt/rocm/lib:/opt/rocm/lib64:$LD_LIBRARY_PATH
