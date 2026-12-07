@@ -86,12 +86,12 @@ AMD-MI300A-PYKOKKOS:
 NVIDIA-GH200-PYKOKKOS:
   extends: .common-pykokkos-setup
   tags: [nvidia-gh200]
-  image: nvcr.io/nvidia/cuda:13.1.0-devel-ubuntu24.04
+  image: nvcr.io/nvidia/cuda:13.3.1-devel-ubuntu26.04
   variables:
     #  maybe we need to add path to `nvcc_wrapper` to `BACKEND_FLAGS`
     BACKEND_FLAGS: >-
       -DKokkos_ENABLE_CUDA=ON -DKokkos_ARCH_HOPPER90=ON
-    EXTRA_PIP: cupy cuda-version=13.1
+    EXTRA_PIP: cupy cuda-version=13.3
     ARCH: gh200
   script:
     - python runtests.py
