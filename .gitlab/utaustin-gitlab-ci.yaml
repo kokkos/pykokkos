@@ -22,7 +22,7 @@ workflow:
 # Install pykokkos in `pyk` conda env
 # REQUIRES:
 # - installed miniconda
-# - COMMON_FLAGS, BACKEND_FLAGS, BACKEND_REQUIREMENTS variables
+# - COMMON_FLAGS, BACKEND_FLAGS, EXTRA_PIP variables
 .pykokkos-install:
   script:
     - command -v conda >/dev/null || { echo "ERROR: reference .miniconda_setup before .pykokkos-install"; exit 1; }
@@ -30,7 +30,7 @@ workflow:
     - conda env update -n pyk -f base/environment.yml
     - conda activate pyk
     - python install_base.py install --verbose -- ${COMMON_FLAGS} ${BACKEND_FLAGS}
-    - conda install -c conda-forge ${BACKEND_REQUIREMENTS}
+    - conda install -c conda-forge ${EXTRA_PIP}
     - pip install --verbose --user -e .
 
 # ------------------------------------------------------------------------------
@@ -75,7 +75,7 @@ AMD-MI300A-PYKOKKOS:
   variables:
     BACKEND_FLAGS: >-
       -DCMAKE_PREFIX_PATH=/opt/rocm-7.14.0
-      -DKokkos_ARCH_ZEN4=ON -DKokkos_ARCH_AMD_GFX942_APU=ON -DENABLE_HIP=ON
+      -DKokkos_ARCH_ZEN4=ON -DKokkos_ARCH_AMD_GFX942_APU=ON -DKokkos_ENABLE_HIP=ON
       -DCMAKE_CXX_COMPILER=hipcc
     ARCH: mi300x
   script:
@@ -90,8 +90,8 @@ NVIDIA-GH200-PYKOKKOS:
   variables:
     #  maybe we need to add path to `nvcc_wrapper` to `BACKEND_FLAGS`
     BACKEND_FLAGS: >-
-      -DENABLE_CUDA=ON -DARCH=HOPPER90
-    BACKEND_REQUIREMENTS: cupy cuda-version=13.1
+      -DKokkos_ENABLE_CUDA=ON -DKokkos_ARCH_HOPPER90=ON
+    EXTRA_PIP: cupy cuda-version=13.1
     ARCH: gh200
   script:
     - python runtests.py
@@ -99,11 +99,11 @@ NVIDIA-GH200-PYKOKKOS:
 NVIDIA-GRACE-PYKOKKOS:
   extends: .common-pykokkos-setup
   tags: [grace, hpsf-neoverse_v2, hpsf-aarch64]
-  image: ubuntu:latest
+  image: ubuntu:24.04
   variables:
     BACKEND_FLAGS: >-
       -DCMAKE_CXX_COMPILER=g++ -DKokkos_ENABLE_OPENMP=ON -DKokkos_ARCH_ARMV9_GRACE=ON
-    BACKEND_REQUIREMENTS: cupy cuda-version=13.1
+    EXTRA_PIP: cupy cuda-version=13.1
     ARCH: grace
   script:
     - python runtests.py
