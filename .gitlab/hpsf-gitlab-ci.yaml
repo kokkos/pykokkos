@@ -2,6 +2,7 @@ workflow:
   auto_cancel:
     on_new_commit: interruptible
   rules:
+    - if: $CI_PIPELINE_SOURCE == "trigger" # GitHub webhook
     - if: $CI_PIPELINE_SOURCE == "pipeline" # started by pykokkos-sync
     - if: $CI_PIPELINE_SOURCE == "schedule" # nightly runs, set up under `Build > Pipeline schedules`
     - if: $CI_PIPELINE_SOURCE == "web" # "Run pipeline" button
@@ -25,7 +26,7 @@ workflow:
 # - COMMON_FLAGS, BACKEND_FLAGS, EXTRA_PIP variables
 .pykokkos-install:
   script:
-    - command -v conda >/dev/null || { echo "ERROR: reference .miniconda_setup before .pykokkos-install"; exit 1; }
+    - 'command -v conda >/dev/null || { echo "ERROR: reference .miniconda-setup before .pykokkos-install"; exit 1; }'
     - conda create -y -n pyk python=${PYTHON_VERSION} # Do we want to create python version matrix here?
     - conda env update -n pyk -f base/environment.yml
     - conda activate pyk
