@@ -1,0 +1,109 @@
+workflow:
+  auto_cancel:
+    on_new_commit: interruptible
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "pipeline" # started by pykokkos-sync
+    - if: $CI_PIPELINE_SOURCE == "schedule" # nightly runs, set up under `Build > Pipeline schedules`
+    - if: $CI_PIPELINE_SOURCE == "web" # "Run pipeline" button
+
+# ------------------------------------------------------------------------------
+# Predefined scripts
+
+# Install and setup miniconda
+.miniconda-setup:
+  script:
+    - apt-get update && apt-get install -y --no-install-recommends wget ca-certificates
+    - wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-${CPU_ARCH}.sh -O ~/miniconda.sh
+    - bash ~/miniconda.sh -b -p $HOME/miniconda3
+    - rm ~/miniconda.sh
+    - source $HOME/miniconda3/etc/profile.d/conda.sh
+    - conda tos accept
+
+# Install pykokkos in `pyk` conda env
+# REQUIRES:
+# - installed miniconda
+# - COMMON_FLAGS, BACKEND_FLAGS, EXTRA_PIP variables
+.pykokkos-install:
+  script:
+    - command -v conda >/dev/null || { echo "ERROR: reference .miniconda_setup before .pykokkos-install"; exit 1; }
+    - conda create -y -n pyk python=${PYTHON_VERSION} # Do we want to create python version matrix here?
+    - conda env update -n pyk -f base/environment.yml
+    - conda activate pyk
+    - python install_base.py install --verbose -- ${COMMON_FLAGS} ${BACKEND_FLAGS}
+    - conda install -c conda-forge ${EXTRA_PIP}
+    - pip install --verbose --user -e .
+
+# ------------------------------------------------------------------------------
+# Common parts
+# https://docs.gitlab.com/ci/yaml/#extends
+# https://docs.gitlab.com/ci/jobs/#hide-a-job
+
+# Set up miniconda and pykokkos from scratch
+.common-pykokkos-setup:
+  stage: test
+  interruptible: true
+  variables:
+    PYTHON_VERSION: 3.13
+    COMMON_FLAGS: -DENABLE_VIEW_RANKS=3 -DENABLE_MEMORY_TRAITS=OFF -DENABLE_THREADS=OFF -DENABLE_LAYOUTS=ON
+    EXTRA_PIP: ""
+    PYTEST_ADDOPTS: --junitxml=report.xml
+  before_script:
+    - export CPU_ARCH=$(uname -m)
+    - export OMP_NUM_THREADS=$(nproc)
+    - |
+      # For the sake of reviewability print out concrete commit name, sha and PR (if exist)
+      if echo "$CI_COMMIT_REF_NAME" | grep -qE '^pr[0-9]+_'; then
+        GITHUB_PR_ID="${CI_COMMIT_REF_NAME%%_*}"; export GITHUB_PR_ID="${GITHUB_PR_ID#pr}"
+      fi
+      echo "ref=$CI_COMMIT_REF_NAME sha=$CI_COMMIT_SHA github_pr=${GITHUB_PR_ID:-none}"
+    - apt-get update && apt-get install -y --no-install-recommends build-essential
+    - !reference [.miniconda-setup, script]
+    - !reference [.pykokkos-install, script]
+  artifacts:
+    when: always
+    reports:
+      junit: results_${ARCH}.xml # Define `arch` in each job to produce correct artifact name
+
+# ------------------------------------------------------------------------------
+# Jobs
+# https://docs.gitlab.com/ci/jobs/#add-a-job-to-a-pipeline
+
+AMD-MI300A-PYKOKKOS:
+  extends: .common-pykokkos-setup
+  tags: [uo-gpu, odyssey, amd-mi300]
+  image: rocm/dev-ubuntu-26.04:7.14.0-full
+  variables:
+    BACKEND_FLAGS: >-
+      -DCMAKE_PREFIX_PATH=/opt/rocm-7.14.0
+      -DKokkos_ARCH_ZEN4=ON -DKokkos_ARCH_AMD_GFX942_APU=ON -DKokkos_ENABLE_HIP=ON
+      -DCMAKE_CXX_COMPILER=hipcc
+    ARCH: mi300a
+  script:
+    - export KOKKOS_DEVICE_ID=3
+    - export LD_LIBRARY_PATH=/opt/rocm/lib:/opt/rocm/lib64:$LD_LIBRARY_PATH
+    - python runtests.py
+
+NVIDIA-GH200-PYKOKKOS:
+  extends: .common-pykokkos-setup
+  tags: [nvidia-gh200]
+  image: nvcr.io/nvidia/cuda:13.3.1-devel-ubuntu26.04
+  variables:
+    #  maybe we need to add path to `nvcc_wrapper` to `BACKEND_FLAGS`
+    BACKEND_FLAGS: >-
+      -DKokkos_ENABLE_CUDA=ON -DKokkos_ARCH_HOPPER90=ON
+    EXTRA_PIP: cupy cuda-version=13.3
+    ARCH: gh200
+  script:
+    - python runtests.py
+
+NVIDIA-GRACE-PYKOKKOS:
+  extends: .common-pykokkos-setup
+  tags: [grace]
+  image: ubuntu:24.04
+  variables:
+    BACKEND_FLAGS: >-
+      -DCMAKE_CXX_COMPILER=g++ -DKokkos_ENABLE_OPENMP=ON -DKokkos_ARCH_ARMV9_GRACE=ON
+    EXTRA_PIP: cupy cuda-version=13.1
+    ARCH: grace
+  script:
+    - python runtests.py
