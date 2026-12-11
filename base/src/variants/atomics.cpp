@@ -2,7 +2,7 @@
 //@HEADER
 // ************************************************************************
 //
-//                        Kokkos v. 3.0
+//                        Kokkos v. 5.3.0
 //       Copyright (2020) National Technology & Engineering
 //               Solutions of Sandia, LLC (NTESS).
 //
@@ -48,10 +48,6 @@ void generate_atomic_variants(py::module &kokkos) {
 #if defined(ENABLE_MEMORY_TRAITS)
   generate_atomic_variant<Right>(kokkos,
                                  std::make_index_sequence<ViewDataTypesEnd>{});
-#  if defined(ENABLE_LAYOUTS)
-  generate_atomic_variant<Left>(kokkos,
-                                std::make_index_sequence<ViewDataTypesEnd>{});
-#  endif
 #else
   consume_parameters(kokkos);
 #endif

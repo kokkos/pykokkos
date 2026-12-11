@@ -2,7 +2,7 @@
 //@HEADER
 // ************************************************************************
 //
-//                        Kokkos v. 3.0
+//                        Kokkos v. 5.3.0
 //       Copyright (2020) National Technology & Engineering
 //               Solutions of Sandia, LLC (NTESS).
 //
@@ -90,7 +90,8 @@ void generate_dynamic_view_variant(
       std::make_index_sequence<nIdx>{});
 
 #if !defined(ENABLE_LAYOUTS)
-  using MirrorT = kokkos_python_view_type_t<typename UniformT::HostMirror>;
+  using MirrorT =
+      kokkos_python_view_type_t<typename UniformT::host_mirror_type>;
 
   IF_CONSTEXPR(!std::is_same<UniformT, MirrorT>::value) {
     Common::generate_view<MirrorT, Sp, Tp, Lp, Mp, nIdx>(
