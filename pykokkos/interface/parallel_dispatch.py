@@ -306,16 +306,19 @@ def _get_type_hints(workunit: Callable) -> Dict[str, Any]:
         if cached is not None and is_bound in cached:
             return cached[is_bound]
 
-    type_hints: Dict[str, Any] = {}
     try:
         sig = inspect.signature(workunit)
-        type_hints = {
-            name: param.annotation
-            for name, param in sig.parameters.items()
-            if param.annotation != inspect.Parameter.empty
-        }
-    except (ValueError, TypeError):
-        pass
+    except (ValueError, TypeError) as e:
+        raise TypeError(
+            f"ERROR: cannot read the signature of workunit {workunit!r}; "
+            "workunits must be Python functions or functor methods"
+        ) from e
+
+    type_hints: Dict[str, Any] = {
+        name: param.annotation
+        for name, param in sig.parameters.items()
+        if param.annotation is not inspect.Parameter.empty
+    }
 
     if cacheable:
         _type_hints_cache.setdefault(function, {})[is_bound] = type_hints
