@@ -34,6 +34,7 @@ from .data_types import (
     float64,
     complex64,
     complex128,
+    lookup_np_dtype,
 )
 from .data_types import float as pk_float
 from .layout import get_default_layout, Layout
@@ -768,34 +769,7 @@ def from_numpy(
         np_dtype = cp_array.dtype.type
 
     if dtype is None:
-        if np_dtype is np.int8:
-            dtype = int8
-        elif np_dtype is np.int16:
-            dtype = int16
-        elif np_dtype is np.int32:
-            dtype = int32
-        elif np_dtype is np.int64:
-            dtype = int64
-        elif np_dtype is np.uint8:
-            dtype = uint8
-        elif np_dtype is np.uint16:
-            dtype = uint16
-        elif np_dtype is np.uint32:
-            dtype = uint32
-        elif np_dtype is np.uint64:
-            dtype = uint64
-        elif np_dtype is np.float32:
-            dtype = DataType.float  # PyKokkos float
-        elif np_dtype is np.float64:
-            dtype = float64
-        elif np_dtype is np.bool_:
-            dtype = uint8
-        elif np_dtype is np.complex64:
-            dtype = complex64
-        elif np_dtype is np.complex128:
-            dtype = complex128
-        else:
-            raise RuntimeError(f"ERROR: unsupported numpy datatype {np_dtype}")
+        dtype, _ = lookup_np_dtype(np_dtype)
 
     if layout is None and array.ndim > 1:
         if array.flags["F_CONTIGUOUS"]:
@@ -850,14 +824,6 @@ def from_numpy(
         layout=layout,
         cp_array=cp_array,
     )
-
-
-class ctypes_complex64(ctypes.Structure):
-    _fields_ = [("real", ctypes.c_float), ("imag", ctypes.c_float)]
-
-
-class ctypes_complex128(ctypes.Structure):
-    _fields_ = [("real", ctypes.c_double), ("imag", ctypes.c_double)]
 
 
 def from_array(array, *, execution_space: Optional[ExecutionSpace] = None) -> ViewType:
@@ -937,48 +903,7 @@ def from_array(array, *, execution_space: Optional[ExecutionSpace] = None) -> Vi
         return from_numpy(np_array, memory_space, Layout.LayoutDefault, array)
 
     np_dtype = array.dtype.type
-
-    if np_dtype is np.int8:
-        ctype = ctypes.c_int8
-        dtype = int8
-    elif np_dtype is np.int16:
-        ctype = ctypes.c_int16
-        dtype = int16
-    elif np_dtype is np.int32:
-        ctype = ctypes.c_int32
-        dtype = int32
-    elif np_dtype is np.int64:
-        ctype = ctypes.c_int64
-        dtype = int64
-    elif np_dtype is np.uint8:
-        ctype = ctypes.c_uint8
-        dtype = uint8
-    elif np_dtype is np.uint16:
-        ctype = ctypes.c_uint16
-        dtype = uint16
-    elif np_dtype is np.uint32:
-        ctype = ctypes.c_uint32
-        dtype = uint32
-    elif np_dtype is np.uint64:
-        ctype = ctypes.c_uint64
-        dtype = uint64
-    elif np_dtype is np.float32:
-        ctype = ctypes.c_float
-        dtype = DataType.float
-    elif np_dtype is np.float64:
-        ctype = ctypes.c_double
-        dtype = float64
-    elif np_dtype is np.bool_:
-        ctype = ctypes.c_uint8
-        dtype = uint8
-    elif np_dtype is np.complex64:
-        ctype = ctypes_complex64
-        dtype = complex64
-    elif np_dtype is np.complex128:
-        ctype = ctypes_complex128
-        dtype = complex128
-    else:
-        raise RuntimeError(f"ERROR: unsupported numpy datatype {np_dtype}")
+    dtype, ctype = lookup_np_dtype(np_dtype)
 
     # Inspired by
     # https://stackoverflow.com/questions/23930671/how-to-create-n-dim-numpy-array-from-a-pointer

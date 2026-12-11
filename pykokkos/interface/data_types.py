@@ -1,3 +1,4 @@
+import ctypes
 from enum import Enum
 from builtins import float as builtin_float
 
@@ -230,3 +231,44 @@ class complex128(complex):
             self.kokkos_complex = km.get_kokkos_module(is_cpu=True).complex_float64(
                 real, imaginary
             )
+
+
+class ctypes_complex64(ctypes.Structure):
+    _fields_ = [("real", ctypes.c_float), ("imag", ctypes.c_float)]
+
+
+class ctypes_complex128(ctypes.Structure):
+    _fields_ = [("real", ctypes.c_double), ("imag", ctypes.c_double)]
+
+
+# numpy scalar type -> (PyKokkos dtype, ctypes element type)
+_NP_DTYPE_MAP = {
+    np.int8: (int8, ctypes.c_int8),
+    np.int16: (int16, ctypes.c_int16),
+    np.int32: (int32, ctypes.c_int32),
+    np.int64: (int64, ctypes.c_int64),
+    np.uint8: (uint8, ctypes.c_uint8),
+    np.uint16: (uint16, ctypes.c_uint16),
+    np.uint32: (uint32, ctypes.c_uint32),
+    np.uint64: (uint64, ctypes.c_uint64),
+    np.float32: (DataType.float, ctypes.c_float),
+    np.float64: (float64, ctypes.c_double),
+    # bool arrays become uint8 Views, not `bool` (both are kokkos.uint8)
+    np.bool_: (uint8, ctypes.c_uint8),
+    np.complex64: (complex64, ctypes_complex64),
+    np.complex128: (complex128, ctypes_complex128),
+}
+
+
+def lookup_np_dtype(np_dtype):
+    """
+    Map a numpy scalar type to its PyKokkos dtype and ctypes element type
+
+    :param np_dtype: a numpy scalar type, e.g. ``array.dtype.type``
+    :returns: a ``(pykokkos_dtype, ctype)`` tuple
+    """
+
+    try:
+        return _NP_DTYPE_MAP[np_dtype]
+    except KeyError:
+        raise RuntimeError(f"ERROR: unsupported numpy datatype {np_dtype}") from None
